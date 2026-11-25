@@ -2,6 +2,7 @@
   "name": "laliga-fantasy-mcp",
   "version": "0.1.0",
   "description": "Servidor MCP (stdio) para LALIGA Fantasy",
+  "mcpName": "io.github.odoral/laliga-fantasy-mcp",
   "license": "Apache-2.0",
   "author": "Oscar Doral",
   "repository": {

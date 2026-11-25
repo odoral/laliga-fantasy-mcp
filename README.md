@@ -119,11 +119,26 @@ Los tests usan un servidor HTTP local y un cliente MCP real; no necesitan creden
 ## Publicar una nueva versión
 
 ```bash
-npm version patch   # o minor/major: actualiza package.json y crea el tag
+npm version patch   # o minor/major: actualiza package.json y crea el tag vX.Y.Z
 npm publish         # ejecuta prepublishOnly (tests + build) y prepare (build)
 ```
 
-El tarball contiene solo `dist/`, `README.md`, `LICENSE` y `package.json` (`npm pack --dry-run` para verificarlo). La versión que anuncia el servidor se lee de `package.json`, así que no hay que tocar el código. Para darse de alta en el registro oficial de MCP hace falta además `mcpName` (`io.github.<tu-usuario>/laliga-fantasy-mcp`) y `mcp-publisher`.
+El tarball contiene solo `dist/`, `README.md`, `LICENSE` y `package.json` (`npm pack --dry-run` para verificarlo). La versión que anuncia el servidor se lee de `package.json`, así que no hay que tocar el código.
+
+### Registro oficial de MCP
+
+`package.json` declara `mcpName: io.github.odoral/laliga-fantasy-mcp` y `server.json` describe el paquete npm con transporte `stdio`. El namespace exige autenticarse con ese usuario de GitHub. Tras publicar en npm:
+
+```bash
+mcp-publisher validate server.json
+mcp-publisher login github       # o github-oidc desde GitHub Actions
+mcp-publisher publish
+```
+
+### CI
+
+- `.github/workflows/ci.yml`: `npm ci`, tests y verificación del tarball en cada push/PR.
+- `.github/workflows/publish.yml`: al pushear un tag `v*`, sincroniza la versión de `server.json` con `package.json`, publica en npm y en el registro de MCP. Requiere el secreto `NPM_TOKEN` y que el repo esté en GitHub para la autenticación OIDC.
 
 ## Detalles técnicos
 
