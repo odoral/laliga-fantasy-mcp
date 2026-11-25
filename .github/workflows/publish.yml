@@ -9,7 +9,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      id-token: write # para mcp-publisher login github-oidc
+      # MCP registry auth uses a GitHub PAT (MCP_GITHUB_TOKEN), not OIDC.
     env:
       MCP_PUBLISHER_VERSION: v1.8.1
 
@@ -75,7 +75,9 @@ jobs:
         run: ./mcp-publisher validate server.json
 
       - name: Autenticar en el registro de MCP
-        run: ./mcp-publisher login github-oidc
+        env:
+          MCP_GITHUB_TOKEN: ${{ secrets.MCP_GITHUB_TOKEN }}
+        run: ./mcp-publisher login github --token "$MCP_GITHUB_TOKEN"
 
       - name: Publicar en el registro de MCP
         run: ./mcp-publisher publish

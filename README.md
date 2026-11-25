@@ -133,14 +133,14 @@ El tarball contiene solo `dist/`, `README.md`, `LICENSE` y `package.json` (`npm 
 
 ```bash
 mcp-publisher validate server.json
-mcp-publisher login github       # o github-oidc desde GitHub Actions
+mcp-publisher login github       # en CI: github --token "$MCP_GITHUB_TOKEN"
 mcp-publisher publish
 ```
 
 ### CI
 
 - `.github/workflows/ci.yml`: `npm ci`, tests y verificación del tarball en cada push/PR.
-- `.github/workflows/publish.yml`: al pushear un tag `v*`, sincroniza la versión de `server.json` con `package.json`, publica en npm y en el registro de MCP. Requiere el secreto `NPM_TOKEN` y que el repo esté en GitHub para la autenticación OIDC.
+- `.github/workflows/publish.yml`: al pushear un tag `v*`, sincroniza la versión de `server.json` con `package.json`, publica en npm y en el registro de MCP. Requiere los secretos `NPM_TOKEN` y `MCP_GITHUB_TOKEN` (PAT de GitHub con `read:org`); la autenticación OIDC de GitHub Actions no está disponible en Gitea Actions.
 
 ## Detalles técnicos
 
