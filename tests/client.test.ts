@@ -78,6 +78,19 @@ test("makeBid usa la ruta de puja y envía money", async () => {
   assert.deepEqual(JSON.parse(String(captured[0]!.init.body)), { money: 2300000 });
 });
 
+test("modifyBid usa PUT y envía money", async () => {
+  captured.length = 0;
+  await new FantasyClient().modifyBid("017640159", "725151598", "62670499", 2250000);
+  assert.equal(captured.length, 1);
+  assert.equal(captured[0]!.init.method, "PUT");
+  const url = new URL(captured[0]!.url);
+  assert.equal(
+    url.pathname,
+    "/api/v1/competition/1/league/017640159/market/725151598/bid/62670499",
+  );
+  assert.deepEqual(JSON.parse(String(captured[0]!.init.body)), { money: 2250000 });
+});
+
 test("con token de entorno un 401 no intenta refrescar", async () => {
   const client = new FantasyClient();
   let attempts = 0;

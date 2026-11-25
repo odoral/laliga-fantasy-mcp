@@ -406,6 +406,27 @@ export function registerTools(server: McpServer): void {
     );
 
     server.registerTool(
+      "fantasy_modify_bid",
+      {
+        description:
+          "Modificar el importe de una puja propia pendiente. bidId es el id devuelto en el campo bid de fantasy_market.",
+        inputSchema: {
+          leagueId: id,
+          marketId: id,
+          bidId: id.describe("ID de tu puja pendiente (bid.id)"),
+          money: z.coerce.number().int().positive(),
+          confirm,
+        },
+        annotations: WRITE,
+      },
+      ({ leagueId, marketId, bidId, money, confirm: phrase }) =>
+        handle(async () => {
+          requiresConfirmation(phrase);
+          return client.modifyBid(leagueId, marketId, bidId, money);
+        }),
+    );
+
+    server.registerTool(
       "fantasy_set_lineup",
       {
         description:

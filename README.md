@@ -87,6 +87,7 @@ Define `FANTASY_ENABLE_WRITES=true` para que aparezcan. Todas exigen además `co
 
 - `fantasy_sell_player` (`playerTeamId` = id de la ficha en tu plantilla, no el id del jugador maestro)
 - `fantasy_make_bid` (`marketId` = id de la entrada devuelta por `fantasy_market`; el importe debe ser al menos `max(salePrice, marketValue)`)
+- `fantasy_modify_bid` (`bidId` = `bid.id` de `fantasy_market`; cambia el importe de tu puja pendiente)
 - `fantasy_pay_buyout_clause`
 - `fantasy_increase_buyout_clause`
 - `fantasy_accept_offer`
