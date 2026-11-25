@@ -30,9 +30,19 @@ jobs:
       - name: Test (compila y ejecuta tests)
         run: npm test
 
-      - name: Sincronizar versión de server.json
+      - name: Aplicar versión del tag
         run: |
-          VERSION=$(node -p "require('./package.json').version")
+          set -euo pipefail
+          if [[ ! "${GITHUB_REF:-}" =~ ^refs/tags/v[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?$ ]]; then
+            echo "Tag no valido: ${GITHUB_REF:-} (se esperaba refs/tags/vX.Y.Z)" >&2
+            exit 1
+          fi
+          VERSION="${GITHUB_REF#refs/tags/v}"
+          echo "Version del tag: $VERSION"
+          jq --arg v "$VERSION" '.version = $v' package.json > package.json.tmp
+          mv package.json.tmp package.json
+          jq --arg v "$VERSION" '.version = $v | .packages[""].version = $v' package-lock.json > package-lock.json.tmp
+          mv package-lock.json.tmp package-lock.json
           jq --arg v "$VERSION" '.version = $v | .packages[0].version = $v' server.json > server.json.tmp
           mv server.json.tmp server.json
 
