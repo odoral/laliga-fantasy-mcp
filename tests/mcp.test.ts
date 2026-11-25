@@ -54,6 +54,7 @@ test("el servidor habla MCP por stdio y expone las herramientas de lectura", asy
     assert.ok(names.includes("fantasy_leagues"));
     assert.ok(names.includes("fantasy_login_start"));
     assert.ok(!names.includes("fantasy_sell_player"), "las escrituras deben estar desactivadas");
+    assert.ok(!names.includes("fantasy_withdraw_market_player"), "las escrituras deben estar desactivadas");
 
     const auth = await mcpClient.callTool({ name: "fantasy_auth_status", arguments: {} });
     const authText = (auth.content[0] as { text: string }).text;

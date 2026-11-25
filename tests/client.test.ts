@@ -65,6 +65,19 @@ test("las escrituras envían el body esperado", async () => {
   });
 });
 
+test("withdrawMarketPlayer usa DELETE sobre la entrada de mercado", async () => {
+  captured.length = 0;
+  await new FantasyClient().withdrawMarketPlayer("017668671", "65370141");
+  assert.equal(captured.length, 1);
+  assert.equal(captured[0]!.init.method, "DELETE");
+  const url = new URL(captured[0]!.url);
+  assert.equal(
+    url.pathname,
+    "/api/v1/competition/1/league/017668671/market/65370141/delete",
+  );
+  assert.equal(captured[0]!.init.body, undefined);
+});
+
 test("makeBid usa la ruta de puja y envía money", async () => {
   captured.length = 0;
   await new FantasyClient().makeBid("017640159", "725151598", 2300000);

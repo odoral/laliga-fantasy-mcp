@@ -319,6 +319,13 @@ export class FantasyClient {
     );
   }
 
+  withdrawMarketPlayer(leagueId: string | number, marketId: string | number) {
+    return this.request(
+      "DELETE",
+      this.cmp(`/league/${idPart(leagueId, "leagueId")}/market/${idPart(marketId, "marketId")}/delete`),
+    );
+  }
+
   payClause(leagueId: string | number, playerId: string | number, amount: number) {
     return this.request(
       "POST",

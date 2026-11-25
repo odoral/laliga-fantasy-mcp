@@ -324,6 +324,25 @@ export function registerTools(server: McpServer): void {
     );
 
     server.registerTool(
+      "fantasy_withdraw_market_player",
+      {
+        description:
+          "Retirar del mercado una ficha propia que tengas en venta. marketId es el id de la entrada devuelta por fantasy_market (discr=marketPlayerTeam).",
+        inputSchema: {
+          leagueId: id,
+          marketId: id.describe("ID de la entrada de mercado (marketId)"),
+          confirm,
+        },
+        annotations: WRITE,
+      },
+      ({ leagueId, marketId, confirm: phrase }) =>
+        handle(async () => {
+          requiresConfirmation(phrase);
+          return client.withdrawMarketPlayer(leagueId, marketId);
+        }),
+    );
+
+    server.registerTool(
       "fantasy_pay_buyout_clause",
       {
         description: "Pagar la cláusula de rescisión de un jugador de otro equipo. Operación irreversible.",
