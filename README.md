@@ -1,2 +1,118 @@
-# fantasy-mcp
+# LALIGA Fantasy MCP
 
+Servidor [MCP](https://modelcontextprotocol.io/) sobre **stdio** para consultar (y, opcionalmente, operar) una liga de LALIGA Fantasy usando los mismos endpoints que la app oficial (`com.lfp.laligafantasy`).
+
+> **Aviso:** la API es privada y no está documentada públicamente. Puede cambiar sin previo aviso. Proyecto no oficial, no afiliado con LALIGA. Úsalo bajo tu responsabilidad y respeta las condiciones de uso del juego.
+
+## Requisitos
+
+- Node.js >= 20
+- npm
+
+```bash
+npm install
+npm run build
+```
+
+## Configurar el cliente MCP
+
+El servidor se lanza por stdio, sin puertos:
+
+```json
+{
+  "mcpServers": {
+    "laliga-fantasy": {
+      "command": "node",
+      "args": ["/home/oscar/git/fantasy-mcp/dist/index.js"],
+      "env": {
+        "FANTASY_TOKENS_PATH": "/home/oscar/.laliga-fantasy-mcp/tokens.json"
+      }
+    }
+  }
+}
+```
+
+Con Claude Code, por ejemplo:
+
+```bash
+claude mcp add laliga-fantasy -- node /home/oscar/git/fantasy-mcp/dist/index.js
+```
+
+Para desarrollo: `npm run dev` (usa `tsx`, sin compilar).
+
+## Sesión
+
+La mayoría de las herramientas necesitan iniciar sesión con la cuenta de LALIGA:
+
+1. `fantasy_login_start` devuelve una URL de Azure B2C (OAuth2 + PKCE).
+2. Ábrela en el navegador e inicia sesión.
+3. En DevTools → Network (con *Preserve log* activado), copia la URL de la petición cancelada `authredirect://com.lfp.laligafantasy?code=...` (o solo el parámetro `code`).
+4. `fantasy_login_complete` con esa URL canjea el código por tokens.
+
+El código es de un solo uso y caduca en minutos; la URL de autorización debe ser la última que generaste. El access token dura ~24 h y se refresca automáticamente con el refresh token (~90 días). Los tokens se guardan con permisos `0600` en `FANTASY_TOKENS_PATH` (por defecto `~/.laliga-fantasy-mcp/tokens.json`) y **nunca** se devuelven en las herramientas: `fantasy_auth_status` solo informa de si hay sesión y cuándo caduca.
+
+Si ya tienes un token, puedes usar `FANTASY_ACCESS_TOKEN` en lugar del flujo interactivo (en ese caso no hay refresh automático).
+
+### Lecturas públicas
+
+Estas herramientas funcionan **sin sesión**: `fantasy_current_week`, `fantasy_calendar`, `fantasy_week_stats`, `fantasy_teams_master`, `fantasy_players` y `fantasy_player_market_value`. El resto requiere login.
+
+## Herramientas
+
+Sesión: `fantasy_auth_status`, `fantasy_login_start`, `fantasy_login_complete`, `fantasy_logout`.
+
+Cuenta y liga: `fantasy_me`, `fantasy_leagues`, `fantasy_teams_master`, `fantasy_league_teams`.
+
+Jornada: `fantasy_current_week`, `fantasy_calendar`, `fantasy_week_stats`.
+
+Equipo: `fantasy_team`, `fantasy_team_money`, `fantasy_lineup`, `fantasy_shield_status`.
+
+Clasificación y actividad: `fantasy_standings`, `fantasy_league_activity`.
+
+Mercado: `fantasy_market`, `fantasy_market_history`, `fantasy_player_offers`.
+
+Jugadores: `fantasy_players`, `fantasy_player_market_value`, `fantasy_player_in_league`.
+
+`fantasy_leagues` devuelve los `leagueId` y `teamId` necesarios para las demás herramientas. **Los ID de liga pueden llevar ceros a la izquierda** (p. ej. `"017640159"`): pásalos como string exactamente como los devuelve `fantasy_leagues`, porque la API distingue ese valor de `17640159` y responde `404` si se pierden los ceros. `fantasy_players` puede devolver varias centenas de KB.
+
+### Escrituras (desactivadas por defecto)
+
+Define `FANTASY_ENABLE_WRITES=true` para que aparezcan. Todas exigen además `confirm: "CONFIRMAR"`:
+
+- `fantasy_sell_player` (`playerTeamId` = id de la ficha en tu plantilla, no el id del jugador maestro)
+- `fantasy_pay_buyout_clause`
+- `fantasy_increase_buyout_clause`
+- `fantasy_accept_offer`
+- `fantasy_reject_offer`
+- `fantasy_set_lineup` (avanzado: hay que pasar el payload exacto esperado por la API)
+
+Las operaciones de cláusula y venta son reales e irreversibles. Comprueba siempre el importe y el jugador antes de confirmar. La API solo responde a la competición 1 (Primera División) salvo que se configure otro `FANTASY_COMPETITION_ID`.
+
+## Variables de entorno
+
+| Variable | Valor por defecto | Uso |
+| --- | --- | --- |
+| `FANTASY_API_BASE` | `https://fantasy-api.llt-services.com/api` | Host de la API (útil para tests) |
+| `FANTASY_COMPETITION_ID` | `1` | Competición (1 = Primera División) |
+| `FANTASY_TOKENS_PATH` | `~/.laliga-fantasy-mcp/tokens.json` | Archivo de tokens |
+| `FANTASY_ACCESS_TOKEN` | — | Bearer ya obtenido; desactiva el login OAuth |
+| `FANTASY_ENABLE_WRITES` | `false` | Habilita las herramientas de escritura |
+
+## Desarrollo
+
+```bash
+npm run typecheck   # tipos
+npm test            # compila y ejecuta tests unitarios + MCP por stdio
+npm run build       # genera dist/
+```
+
+Los tests usan un servidor HTTP local y un cliente MCP real; no necesitan credenciales ni acceso a la API de LALIGA.
+
+## Detalles técnicos
+
+- SDK oficial `@modelcontextprotocol/sdk` (transporte `StdioServerTransport`), validación con Zod.
+- Cliente HTTP con timeouts, `x-lang=es`, reintento ante `429` y refresh del bearer en `401` para lecturas. Las mutaciones no se reintentan para evitar duplicarlas.
+- Las rutas se construyen internamente y los IDs se validan como numéricos antes de interpolarlos; el cliente no acepta rutas arbitrarias del modelo.
+- Los errores de la API se devuelven al modelo como `isError: true` con el mensaje (sin tokens).
+
+Contratos de endpoints y OAuth contrastados con [la-liga-fantasy-analyzer](https://github.com/sergioalmela/la-liga-fantasy-analyzer) (`docs/api-2026-27.md`) y [fantasybot](https://github.com/jonortega20/fantasybot).

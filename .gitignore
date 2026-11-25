@@ -136,3 +136,10 @@ dist
 .yarn/install-state.gz
 .pnp.*
 
+*.tsbuildinfo
+tokens.json
+.pkce.json
+.env
+.env.*
+!.env.example
+.DS_Store
