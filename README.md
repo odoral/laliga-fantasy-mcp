@@ -1,8 +1,8 @@
-# LALIGA Fantasy MCP
+# LaLiga Fantasy MCP
 
-Servidor [MCP](https://modelcontextprotocol.io/) sobre **stdio** para consultar (y, opcionalmente, operar) una liga de LALIGA Fantasy usando los mismos endpoints que la app oficial (`com.lfp.laligafantasy`).
+Servidor [MCP](https://modelcontextprotocol.io/) sobre **stdio** para consultar (y, opcionalmente, operar) una liga de LaLiga Fantasy usando los mismos endpoints que la app oficial (`com.lfp.laligafantasy`).
 
-> **Aviso:** la API es privada y no está documentada públicamente. Puede cambiar sin previo aviso. Proyecto no oficial, no afiliado con LALIGA. Úsalo bajo tu responsabilidad y respeta las condiciones de uso del juego.
+> **Aviso:** la API es privada y no está documentada públicamente. Puede cambiar sin previo aviso. Proyecto no oficial, no afiliado con LaLiga. Úsalo bajo tu responsabilidad y respeta las condiciones de uso del juego.
 
 ## Requisitos
 
@@ -42,7 +42,7 @@ Para desarrollo: `npm run dev` (usa `tsx`, sin compilar).
 
 ## Sesión
 
-La mayoría de las herramientas necesitan iniciar sesión con la cuenta de LALIGA:
+La mayoría de las herramientas necesitan iniciar sesión con la cuenta de LaLiga:
 
 1. `fantasy_login_start` devuelve una URL de Azure B2C (OAuth2 + PKCE).
 2. Ábrela en el navegador e inicia sesión.
@@ -106,7 +106,7 @@ npm test            # compila y ejecuta tests unitarios + MCP por stdio
 npm run build       # genera dist/
 ```
 
-Los tests usan un servidor HTTP local y un cliente MCP real; no necesitan credenciales ni acceso a la API de LALIGA.
+Los tests usan un servidor HTTP local y un cliente MCP real; no necesitan credenciales ni acceso a la API de LaLiga.
 
 ## Detalles técnicos
 
