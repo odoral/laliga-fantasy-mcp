@@ -37,9 +37,31 @@ jobs:
           mv server.json.tmp server.json
 
       - name: Publicar paquete en npm
-        run: npm publish --access public
+        run: |
+          set -euo pipefail
+          VERSION=$(node -p "require('./package.json').version")
+          if npm view --prefer-online "laliga-fantasy-mcp@$VERSION" version >/dev/null 2>&1; then
+            echo "La version $VERSION ya esta publicada en npm; se omite npm publish."
+          else
+            npm publish --access public
+          fi
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - name: Esperar a que npm sirva la version publicada
+        run: |
+          set -euo pipefail
+          VERSION=$(node -p "require('./package.json').version")
+          for attempt in $(seq 1 30); do
+            if npm view --prefer-online "laliga-fantasy-mcp@$VERSION" version >/dev/null 2>&1; then
+              echo "Version $VERSION disponible en npm (intento $attempt)."
+              exit 0
+            fi
+            echo "Esperando a que npm sirva $VERSION (intento $attempt/30)..."
+            sleep 10
+          done
+          echo "npm no sirvio la version $VERSION tras 5 minutos" >&2
+          exit 1
 
       - name: Instalar gettext-base (envsubst)
         run: |
