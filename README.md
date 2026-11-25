@@ -23,9 +23,9 @@ El servidor se lanza por stdio, sin puertos:
   "mcpServers": {
     "laliga-fantasy": {
       "command": "node",
-      "args": ["/home/oscar/git/fantasy-mcp/dist/index.js"],
+      "args": ["${HOME}/git/fantasy-mcp/dist/index.js"],
       "env": {
-        "FANTASY_TOKENS_PATH": "/home/oscar/.laliga-fantasy-mcp/tokens.json"
+        "FANTASY_TOKENS_PATH": "${HOME}/.laliga-fantasy-mcp/tokens.json"
       }
     }
   }
@@ -35,7 +35,7 @@ El servidor se lanza por stdio, sin puertos:
 Con Claude Code, por ejemplo:
 
 ```bash
-claude mcp add laliga-fantasy -- node /home/oscar/git/fantasy-mcp/dist/index.js
+claude mcp add laliga-fantasy -- node "$HOME/git/fantasy-mcp/dist/index.js"
 ```
 
 Para desarrollo: `npm run dev` (usa `tsx`, sin compilar).
@@ -49,7 +49,7 @@ La mayoría de las herramientas necesitan iniciar sesión con la cuenta de LaLig
 3. En DevTools → Network (con *Preserve log* activado), copia la URL de la petición cancelada `authredirect://com.lfp.laligafantasy?code=...` (o solo el parámetro `code`).
 4. `fantasy_login_complete` con esa URL canjea el código por tokens.
 
-El código es de un solo uso y caduca en minutos; la URL de autorización debe ser la última que generaste. El access token dura ~24 h y se refresca automáticamente con el refresh token (~90 días). Los tokens se guardan con permisos `0600` en `FANTASY_TOKENS_PATH` (por defecto `~/.laliga-fantasy-mcp/tokens.json`) y **nunca** se devuelven en las herramientas: `fantasy_auth_status` solo informa de si hay sesión y cuándo caduca.
+El código es de un solo uso y caduca en minutos; la URL de autorización debe ser la última que generaste. El access token dura ~24 h y se refresca automáticamente con el refresh token (~90 días). Los tokens se guardan con permisos `0600` en `FANTASY_TOKENS_PATH` (por defecto `$HOME/.laliga-fantasy-mcp/tokens.json`) y **nunca** se devuelven en las herramientas: `fantasy_auth_status` solo informa de si hay sesión y cuándo caduca.
 
 Si ya tienes un token, puedes usar `FANTASY_ACCESS_TOKEN` en lugar del flujo interactivo (en ese caso no hay refresh automático).
 
@@ -94,9 +94,11 @@ Las operaciones de cláusula y venta son reales e irreversibles. Comprueba siemp
 | --- | --- | --- |
 | `FANTASY_API_BASE` | `https://fantasy-api.llt-services.com/api` | Host de la API (útil para tests) |
 | `FANTASY_COMPETITION_ID` | `1` | Competición (1 = Primera División) |
-| `FANTASY_TOKENS_PATH` | `~/.laliga-fantasy-mcp/tokens.json` | Archivo de tokens |
+| `FANTASY_TOKENS_PATH` | `$HOME/.laliga-fantasy-mcp/tokens.json` | Archivo de tokens |
 | `FANTASY_ACCESS_TOKEN` | — | Bearer ya obtenido; desactiva el login OAuth |
 | `FANTASY_ENABLE_WRITES` | `false` | Habilita las herramientas de escritura |
+
+En `FANTASY_TOKENS_PATH` puedes usar `$HOME`, `${HOME}` o `~` como prefijo: el servidor lo expande con la variable de entorno `HOME` (y usa el directorio home del sistema si no está definida). En la configuración JSON, `${HOME}` requiere que el cliente expanda variables de entorno; si el tuyo no lo hace, pon la ruta absoluta.
 
 ## Desarrollo
 

@@ -29,10 +29,20 @@ export const CLIENT_ID = "af88bcff-1157-40a0-b579-030728aacf0b";
 export const REDIRECT_URI = "authredirect://com.lfp.laligafantasy";
 export const SCOPE = "openid offline_access";
 
-export const TOKEN_PATH = path.resolve(
-  process.env.FANTASY_TOKENS_PATH ??
-    path.join(os.homedir(), ".laliga-fantasy-mcp", "tokens.json"),
-);
+/** Resuelve la ruta de tokens, expandiendo $HOME, ${HOME} o ~. */
+function resolveTokenPath(value: string | undefined): string {
+  const raw =
+    value ?? path.join(os.homedir(), ".laliga-fantasy-mcp", "tokens.json");
+  const match = raw.match(/^(\$\{HOME\}|\$HOME|~)(?:[/\\](.*))?$/);
+  if (match) {
+    const home = process.env.HOME || os.homedir();
+    const rest = match[2];
+    return rest ? path.join(home, rest) : home;
+  }
+  return path.resolve(raw);
+}
+
+export const TOKEN_PATH = resolveTokenPath(process.env.FANTASY_TOKENS_PATH);
 export const PENDING_LOGIN_PATH = path.join(
   path.dirname(TOKEN_PATH),
   ".pkce.json",
