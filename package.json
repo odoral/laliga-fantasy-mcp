@@ -2,6 +2,18 @@
   "name": "laliga-fantasy-mcp",
   "version": "0.1.0",
   "description": "Servidor MCP (stdio) para LALIGA Fantasy",
+  "license": "Apache-2.0",
+  "author": "Oscar Doral",
+  "repository": {
+    "type": "git",
+    "url": "git+ssh://git@gitea.nas.home.arpa:222/odoral/fantasy-mcp.git"
+  },
+  "keywords": [
+    "mcp",
+    "laliga",
+    "fantasy",
+    "stdio"
+  ],
   "type": "module",
   "bin": {
     "laliga-fantasy-mcp": "dist/index.js"
@@ -17,7 +29,9 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "dev": "tsx src/index.ts",
     "start": "node dist/index.js",
-    "test": "npm run build && tsx --test tests/*.test.ts"
+    "test": "npm run build && tsx --test tests/*.test.ts",
+    "prepare": "npm run build",
+    "prepublishOnly": "npm test"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
