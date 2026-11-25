@@ -7,12 +7,9 @@ Servidor [MCP](https://modelcontextprotocol.io/) sobre **stdio** para consultar 
 ## Requisitos
 
 - Node.js >= 20
-- npm
+- Un cliente MCP con soporte para servidores stdio
 
-```bash
-npm install
-npm run build
-```
+No hace falta clonar el repo ni compilar: el paquete se publica en npm y `npx` lo descarga y lo ejecuta. Para instalarlo de forma persistente: `npm install -g laliga-fantasy-mcp`.
 
 ## Configurar el cliente MCP
 
@@ -22,11 +19,8 @@ El servidor se lanza por stdio, sin puertos:
 {
   "mcpServers": {
     "laliga-fantasy": {
-      "command": "node",
-      "args": ["${HOME}/git/fantasy-mcp/dist/index.js"],
-      "env": {
-        "FANTASY_TOKENS_PATH": "${HOME}/.laliga-fantasy-mcp/tokens.json"
-      }
+      "command": "npx",
+      "args": ["-y", "laliga-fantasy-mcp"]
     }
   }
 }
@@ -35,10 +29,22 @@ El servidor se lanza por stdio, sin puertos:
 Con Claude Code, por ejemplo:
 
 ```bash
-claude mcp add laliga-fantasy -- node "$HOME/git/fantasy-mcp/dist/index.js"
+claude mcp add laliga-fantasy -- npx -y laliga-fantasy-mcp
 ```
 
-Para desarrollo: `npm run dev` (usa `tsx`, sin compilar).
+Para fijar una versión concreta (recomendado si quieres resultados reproducibles), usa `npx -y laliga-fantasy-mcp@0.1.0`. Las variables de entorno de la tabla siguiente se pueden pasar en un bloque `"env"` junto a `"args"`.
+
+## Desarrollo local
+
+```bash
+git clone <url-del-repo> fantasy-mcp
+cd fantasy-mcp
+npm install
+npm run dev   # usa tsx, sin compilar
+npm pack --dry-run  # comprueba qué se publica
+```
+
+`npm install` ejecuta `prepare`, que compila `dist/`; `npm publish` ejecuta antes `prepublishOnly` (tests + build).
 
 ## Sesión
 
@@ -80,6 +86,8 @@ Jugadores: `fantasy_players`, `fantasy_player_market_value`, `fantasy_player_in_
 Define `FANTASY_ENABLE_WRITES=true` para que aparezcan. Todas exigen además `confirm: "CONFIRMAR"`:
 
 - `fantasy_sell_player` (`playerTeamId` = id de la ficha en tu plantilla, no el id del jugador maestro)
+- `fantasy_make_bid` (`marketId` = id de la entrada devuelta por `fantasy_market`; el importe debe ser al menos `max(salePrice, marketValue)`)
+- `fantasy_modify_bid` (`bidId` = `bid.id` de `fantasy_market`; cambia el importe de tu puja pendiente)
 - `fantasy_pay_buyout_clause`
 - `fantasy_increase_buyout_clause`
 - `fantasy_accept_offer`
@@ -109,6 +117,30 @@ npm run build       # genera dist/
 ```
 
 Los tests usan un servidor HTTP local y un cliente MCP real; no necesitan credenciales ni acceso a la API de LaLiga.
+
+## Publicar una nueva versión
+
+```bash
+npm version patch   # o minor/major: actualiza package.json y crea el tag vX.Y.Z
+npm publish         # ejecuta prepublishOnly (tests + build) y prepare (build)
+```
+
+El tarball contiene solo `dist/`, `README.md`, `LICENSE` y `package.json` (`npm pack --dry-run` para verificarlo). La versión que anuncia el servidor se lee de `package.json`, así que no hay que tocar el código.
+
+### Registro oficial de MCP
+
+`package.json` declara `mcpName: io.github.odoral/laliga-fantasy-mcp` y `server.json` describe el paquete npm con transporte `stdio`. El namespace exige autenticarse con ese usuario de GitHub. Tras publicar en npm:
+
+```bash
+mcp-publisher validate server.json
+mcp-publisher login github       # o github-oidc desde GitHub Actions
+mcp-publisher publish
+```
+
+### CI
+
+- `.github/workflows/ci.yml`: `npm ci`, tests y verificación del tarball en cada push/PR.
+- `.github/workflows/publish.yml`: al pushear un tag `v*`, sincroniza la versión de `server.json` con `package.json`, publica en npm y en el registro de MCP. Requiere el secreto `NPM_TOKEN` y que el repo esté en GitHub para la autenticación OIDC.
 
 ## Detalles técnicos
 

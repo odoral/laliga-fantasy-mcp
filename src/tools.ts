@@ -386,6 +386,47 @@ export function registerTools(server: McpServer): void {
     );
 
     server.registerTool(
+      "fantasy_make_bid",
+      {
+        description:
+          "Pujar por un jugador del mercado (libre o en venta por otro mánager). marketId es el id de la entrada devuelta por fantasy_market. El importe debe ser al menos max(salePrice, marketValue).",
+        inputSchema: {
+          leagueId: id,
+          marketId: id.describe("ID de la entrada de mercado (marketId)"),
+          money: z.coerce.number().int().positive(),
+          confirm,
+        },
+        annotations: WRITE,
+      },
+      ({ leagueId, marketId, money, confirm: phrase }) =>
+        handle(async () => {
+          requiresConfirmation(phrase);
+          return client.makeBid(leagueId, marketId, money);
+        }),
+    );
+
+    server.registerTool(
+      "fantasy_modify_bid",
+      {
+        description:
+          "Modificar el importe de una puja propia pendiente. bidId es el id devuelto en el campo bid de fantasy_market.",
+        inputSchema: {
+          leagueId: id,
+          marketId: id,
+          bidId: id.describe("ID de tu puja pendiente (bid.id)"),
+          money: z.coerce.number().int().positive(),
+          confirm,
+        },
+        annotations: WRITE,
+      },
+      ({ leagueId, marketId, bidId, money, confirm: phrase }) =>
+        handle(async () => {
+          requiresConfirmation(phrase);
+          return client.modifyBid(leagueId, marketId, bidId, money);
+        }),
+    );
+
+    server.registerTool(
       "fantasy_set_lineup",
       {
         description:

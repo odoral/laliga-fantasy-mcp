@@ -221,6 +221,29 @@ export class FantasyClient {
     );
   }
 
+  makeBid(leagueId: string | number, marketId: string | number, money: number) {
+    return this.request(
+      "POST",
+      this.cmp(`/league/${idPart(leagueId, "leagueId")}/market/${idPart(marketId, "marketId")}/bid`),
+      { money },
+    );
+  }
+
+  modifyBid(
+    leagueId: string | number,
+    marketId: string | number,
+    bidId: string | number,
+    money: number,
+  ) {
+    return this.request(
+      "PUT",
+      this.cmp(
+        `/league/${idPart(leagueId, "leagueId")}/market/${idPart(marketId, "marketId")}/bid/${idPart(bidId, "bidId")}`,
+      ),
+      { money },
+    );
+  }
+
   playerOffer(leagueId: string | number, playerTeamId: string | number) {
     return this.request(
       "GET",

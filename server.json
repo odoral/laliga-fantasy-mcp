@@ -1,0 +1,44 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.odoral/laliga-fantasy-mcp",
+  "title": "LALIGA Fantasy MCP",
+  "description": "Servidor MCP (stdio) para consultar y operar una liga de LALIGA Fantasy",
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "laliga-fantasy-mcp",
+      "version": "0.1.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "FANTASY_TOKENS_PATH",
+          "description": "Ruta del archivo de tokens (acepta $HOME, ${HOME} o ~ como prefijo)",
+          "format": "filepath",
+          "isRequired": false
+        },
+        {
+          "name": "FANTASY_ACCESS_TOKEN",
+          "description": "Bearer ya obtenido; sustituye el flujo interactivo de login",
+          "format": "string",
+          "isRequired": false,
+          "isSecret": true
+        },
+        {
+          "name": "FANTASY_ENABLE_WRITES",
+          "description": "Habilita las herramientas que operan en el juego (por defecto false)",
+          "format": "boolean",
+          "isRequired": false
+        },
+        {
+          "name": "FANTASY_COMPETITION_ID",
+          "description": "ID de competición (1 = Primera División)",
+          "format": "string",
+          "isRequired": false
+        }
+      ]
+    }
+  ]
+}

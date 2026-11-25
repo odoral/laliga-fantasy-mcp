@@ -1,10 +1,14 @@
 #!/usr/bin/env node
+import { createRequire } from "node:module";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { registerTools } from "./tools.js";
 
+const require = createRequire(import.meta.url);
+const { version } = require("../package.json") as { version: string };
+
 const server = new McpServer(
-  { name: "laliga-fantasy-mcp", version: "0.1.0" },
+  { name: "laliga-fantasy-mcp", version },
   {
     instructions:
       "Servidor MCP de LALIGA Fantasy. Usa fantasy_auth_status para comprobar la sesión; " +
