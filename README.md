@@ -86,6 +86,7 @@ Jugadores: `fantasy_players`, `fantasy_player_market_value`, `fantasy_player_in_
 Define `FANTASY_ENABLE_WRITES=true` para que aparezcan. Todas exigen además `confirm: "CONFIRMAR"`:
 
 - `fantasy_sell_player` (`playerTeamId` = id de la ficha en tu plantilla, no el id del jugador maestro)
+- `fantasy_make_bid` (`marketId` = id de la entrada devuelta por `fantasy_market`; el importe debe ser al menos `max(salePrice, marketValue)`)
 - `fantasy_pay_buyout_clause`
 - `fantasy_increase_buyout_clause`
 - `fantasy_accept_offer`

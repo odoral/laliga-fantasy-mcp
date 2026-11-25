@@ -221,6 +221,14 @@ export class FantasyClient {
     );
   }
 
+  makeBid(leagueId: string | number, marketId: string | number, money: number) {
+    return this.request(
+      "POST",
+      this.cmp(`/league/${idPart(leagueId, "leagueId")}/market/${idPart(marketId, "marketId")}/bid`),
+      { money },
+    );
+  }
+
   playerOffer(leagueId: string | number, playerTeamId: string | number) {
     return this.request(
       "GET",
