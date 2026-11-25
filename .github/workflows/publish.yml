@@ -30,16 +30,48 @@ jobs:
       - name: Test (compila y ejecuta tests)
         run: npm test
 
-      - name: Sincronizar versión de server.json
+      - name: Aplicar versión del tag
         run: |
-          VERSION=$(node -p "require('./package.json').version")
+          set -euo pipefail
+          if [[ ! "${GITHUB_REF:-}" =~ ^refs/tags/v[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?$ ]]; then
+            echo "Tag no valido: ${GITHUB_REF:-} (se esperaba refs/tags/vX.Y.Z)" >&2
+            exit 1
+          fi
+          VERSION="${GITHUB_REF#refs/tags/v}"
+          echo "Version del tag: $VERSION"
+          jq --arg v "$VERSION" '.version = $v' package.json > package.json.tmp
+          mv package.json.tmp package.json
+          jq --arg v "$VERSION" '.version = $v | .packages[""].version = $v' package-lock.json > package-lock.json.tmp
+          mv package-lock.json.tmp package-lock.json
           jq --arg v "$VERSION" '.version = $v | .packages[0].version = $v' server.json > server.json.tmp
           mv server.json.tmp server.json
 
       - name: Publicar paquete en npm
-        run: npm publish --access public
+        run: |
+          set -euo pipefail
+          VERSION=$(node -p "require('./package.json').version")
+          if npm view --prefer-online "laliga-fantasy-mcp@$VERSION" version >/dev/null 2>&1; then
+            echo "La version $VERSION ya esta publicada en npm; se omite npm publish."
+          else
+            npm publish --access public
+          fi
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - name: Esperar a que npm sirva la version publicada
+        run: |
+          set -euo pipefail
+          VERSION=$(node -p "require('./package.json').version")
+          for attempt in $(seq 1 30); do
+            if npm view --prefer-online "laliga-fantasy-mcp@$VERSION" version >/dev/null 2>&1; then
+              echo "Version $VERSION disponible en npm (intento $attempt)."
+              exit 0
+            fi
+            echo "Esperando a que npm sirva $VERSION (intento $attempt/30)..."
+            sleep 10
+          done
+          echo "npm no sirvio la version $VERSION tras 5 minutos" >&2
+          exit 1
 
       - name: Instalar gettext-base (envsubst)
         run: |
