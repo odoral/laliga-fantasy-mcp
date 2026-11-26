@@ -5,10 +5,44 @@ on:
     tags: ["v*"]
 
 jobs:
-  publish:
+  # El push del tag movido vuelve a disparar este workflow. Si los ficheros ya
+  # tienen la version del tag, no hay nada que publicar y el job se omite.
+  check-version:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    outputs:
+      skip: ${{ steps.check.outputs.skip }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Comprobar si la version del tag ya esta aplicada
+        id: check
+        run: |
+          set -euo pipefail
+          if [[ ! "${GITHUB_REF:-}" =~ ^refs/tags/v[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?$ ]]; then
+            echo "Tag no valido: ${GITHUB_REF:-} (se esperaba refs/tags/vX.Y.Z)" >&2
+            exit 1
+          fi
+          VERSION="${GITHUB_REF#refs/tags/v}"
+          PKG=$(jq -r '.version' package.json)
+          LOCK=$(jq -r '.packages[""].version' package-lock.json)
+          SERVER=$(jq -r '.packages[0].version' server.json)
+          if [[ "$PKG" == "$VERSION" && "$LOCK" == "$VERSION" && "$SERVER" == "$VERSION" ]]; then
+            echo "La version $VERSION ya esta aplicada en los ficheros; se omite el publish."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "La version $VERSION no esta aplicada; se continua con el publish."
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  publish:
+    needs: check-version
+    if: needs.check-version.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
       # MCP registry auth uses a GitHub PAT (MCP_GITHUB_TOKEN), not OIDC.
     env:
       MCP_PUBLISHER_VERSION: v1.8.1
@@ -45,6 +79,22 @@ jobs:
           mv package-lock.json.tmp package-lock.json
           jq --arg v "$VERSION" '.version = $v | .packages[0].version = $v' server.json > server.json.tmp
           mv server.json.tmp server.json
+
+      - name: Fijar la version en un commit y mover el tag
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_REF#refs/tags/v}"
+          TAG="${GITHUB_REF#refs/tags/}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json package-lock.json server.json
+          if git diff --cached --quiet; then
+            echo "No hay cambios de version que commitear."
+            exit 0
+          fi
+          git commit -m "chore: fijar version $VERSION desde tag $TAG"
+          git tag -f "$TAG" HEAD
+          git push --force origin "refs/tags/$TAG:refs/tags/$TAG"
 
       - name: Publicar paquete en npm
         run: |
