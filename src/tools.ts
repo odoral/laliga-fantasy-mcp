@@ -59,6 +59,80 @@ async function handle(action: () => Promise<unknown>): Promise<CallToolResult> {
   }
 }
 
+function asRecord(value: unknown): Record<string, unknown> | undefined {
+  return value !== null && typeof value === "object"
+    ? (value as Record<string, unknown>)
+    : undefined;
+}
+
+function asArray(value: unknown): unknown[] {
+  if (Array.isArray(value)) return value;
+  const record = asRecord(value);
+  return record ? Object.values(record) : [];
+}
+
+/**
+ * La API rechaza ventas por debajo del valor de mercado con un 400 genérico.
+ * Lo comprobamos antes de publicar para dar un error útil y no hacer la mutación.
+ */
+async function validateSalePrice(
+  leagueId: string | number,
+  playerTeamId: string | number,
+  salePrice: number,
+): Promise<void> {
+  const teams = await client.leagueTeams(leagueId);
+  const slots = asArray(teams).flatMap((team) => asArray(asRecord(team)?.players));
+  const slot = slots.find(
+    (candidate) =>
+      String(asRecord(candidate)?.playerTeamId) === String(playerTeamId),
+  );
+  const marketValue = Number(asRecord(asRecord(slot)?.playerMaster)?.marketValue);
+
+  if (!Number.isFinite(marketValue) || marketValue <= 0) {
+    throw new Error(
+      `No se pudo consultar el valor de mercado de la ficha ${playerTeamId}; no se publicará en venta.`,
+    );
+  }
+  if (salePrice < marketValue) {
+    throw new Error(
+      `Precio de venta ${salePrice} inferior al valor de mercado ${marketValue}. El mínimo permitido es ${marketValue}.`,
+    );
+  }
+}
+
+/** El mínimo de puja es max(salePrice, marketValue) de la entrada de mercado. */
+async function validateBidAmount(
+  leagueId: string | number,
+  marketId: string | number,
+  money: number,
+): Promise<void> {
+  const market = await client.market(leagueId);
+  const entry = asArray(market).find(
+    (candidate) => String(asRecord(candidate)?.id) === String(marketId),
+  );
+  if (!entry) {
+    throw new Error(
+      `No se encontró la entrada de mercado ${marketId}; no se enviará la puja.`,
+    );
+  }
+
+  const record = asRecord(entry)!;
+  const salePrice = Number(record.salePrice ?? 0);
+  const marketValue = Number(asRecord(record.playerMaster)?.marketValue ?? 0);
+  const minimum = Math.max(salePrice, marketValue);
+
+  if (!Number.isFinite(minimum) || minimum <= 0) {
+    throw new Error(
+      `No se pudo determinar el importe mínimo de la puja para ${marketId}; no se enviará la puja.`,
+    );
+  }
+  if (money < minimum) {
+    throw new Error(
+      `Importe de puja ${money} inferior al mínimo ${minimum} (máximo entre precio de venta ${salePrice} y valor de mercado ${marketValue}).`,
+    );
+  }
+}
+
 export function registerTools(server: McpServer): void {
   // ---------- sesión ----------
   server.registerTool(
@@ -307,7 +381,7 @@ export function registerTools(server: McpServer): void {
       "fantasy_sell_player",
       {
         description:
-          "Poner en venta una ficha propia. playerTeamId es el id de la ficha en tu plantilla (lo devuelve fantasy_team), no el id del jugador maestro.",
+          "Poner en venta una ficha propia. playerTeamId es el id de la ficha en tu plantilla (lo devuelve fantasy_team), no el id del jugador maestro. salePrice debe ser al menos el valor de mercado del jugador.",
         inputSchema: {
           leagueId: id,
           playerTeamId: id.describe("ID de la ficha en tu plantilla (playerTeamId)"),
@@ -319,6 +393,7 @@ export function registerTools(server: McpServer): void {
       ({ leagueId, playerTeamId, salePrice, confirm: phrase }) =>
         handle(async () => {
           requiresConfirmation(phrase);
+          await validateSalePrice(leagueId, playerTeamId, salePrice);
           return client.sellPlayer(leagueId, playerTeamId, salePrice);
         }),
     );
@@ -420,6 +495,7 @@ export function registerTools(server: McpServer): void {
       ({ leagueId, marketId, money, confirm: phrase }) =>
         handle(async () => {
           requiresConfirmation(phrase);
+          await validateBidAmount(leagueId, marketId, money);
           return client.makeBid(leagueId, marketId, money);
         }),
     );
@@ -428,7 +504,7 @@ export function registerTools(server: McpServer): void {
       "fantasy_modify_bid",
       {
         description:
-          "Modificar el importe de una puja propia pendiente. bidId es el id devuelto en el campo bid de fantasy_market.",
+          "Modificar el importe de una puja propia pendiente. bidId es el id devuelto en el campo bid de fantasy_market. El importe debe ser al menos max(salePrice, marketValue) de la entrada.",
         inputSchema: {
           leagueId: id,
           marketId: id,
@@ -441,6 +517,7 @@ export function registerTools(server: McpServer): void {
       ({ leagueId, marketId, bidId, money, confirm: phrase }) =>
         handle(async () => {
           requiresConfirmation(phrase);
+          await validateBidAmount(leagueId, marketId, money);
           return client.modifyBid(leagueId, marketId, bidId, money);
         }),
     );
