@@ -105,8 +105,23 @@ Las operaciones de cláusula y venta son reales e irreversibles. Comprueba siemp
 | `FANTASY_TOKENS_PATH` | `$HOME/.laliga-fantasy-mcp/tokens.json` | Archivo de tokens |
 | `FANTASY_ACCESS_TOKEN` | — | Bearer ya obtenido; desactiva el login OAuth |
 | `FANTASY_ENABLE_WRITES` | `false` | Habilita las herramientas de escritura |
+| `DEBUG_ENABLED` | `false` | Escribe un log con todas las peticiones y respuestas HTTP |
+| `DEBUG_LOG_PATH` | `$HOME/.laliga-fantasy-mcp/api.log` | Ruta del log de depuración (admite `$HOME`, `${HOME}` y `~`) |
 
-En `FANTASY_TOKENS_PATH` puedes usar `$HOME`, `${HOME}` o `~` como prefijo: el servidor lo expande con la variable de entorno `HOME` (y usa el directorio home del sistema si no está definida). En la configuración JSON, `${HOME}` requiere que el cliente expanda variables de entorno; si el tuyo no lo hace, pon la ruta absoluta.
+### Log de depuración
+
+Define `DEBUG_ENABLED=true` para crear un fichero **JSON Lines**: una línea por petición HTTP (incluidas las de OAuth y los reintentos) y otra por respuesta. Con el valor por defecto (`false`) no se crea ningún fichero y no hay sobrecarga.
+
+Cada línea incluye marca de tiempo, un `id` para emparejar petición y respuesta, método, URL, cabeceras, cuerpo, estado, duración y, si falla la conexión, el error. Los secretos (`Authorization`, tokens, códigos OAuth, claves de API y cookies) se sustituyen por `[REDACTED]`; aun así, el fichero se crea con permisos `0600` y conviene no compartirlo.
+
+Ejemplo para ver el intercambio de una llamada:
+
+```bash
+# Tras activar DEBUG_ENABLED=true en la configuración del cliente MCP:
+jq -c 'select(.id == 1)' ~/.laliga-fantasy-mcp/api.log
+```
+
+En `FANTASY_TOKENS_PATH` y `DEBUG_LOG_PATH` puedes usar `$HOME`, `${HOME}` o `~` como prefijo: el servidor lo expande con la variable de entorno `HOME` (y usa el directorio home del sistema si no está definida). En la configuración JSON, `${HOME}` requiere que el cliente expanda variables de entorno; si el tuyo no lo hace, pon la ruta absoluta.
 
 ## Desarrollo
 
@@ -150,5 +165,6 @@ mcp-publisher publish
 - Cliente HTTP con timeouts, `x-lang=es`, reintento ante `429` y refresh del bearer en `401` para lecturas. Las mutaciones no se reintentan para evitar duplicarlas.
 - Las rutas se construyen internamente y los IDs se validan como numéricos antes de interpolarlos; el cliente no acepta rutas arbitrarias del modelo.
 - Los errores de la API se devuelven al modelo como `isError: true` con el mensaje (sin tokens).
+- El log de depuración envuelve `fetch`, así que cubre reintentos y peticiones OAuth, y nunca escribe en stdout/stderr (reservados para MCP).
 
 Contratos de endpoints y OAuth contrastados con [la-liga-fantasy-analyzer](https://github.com/sergioalmela/la-liga-fantasy-analyzer) (`docs/api-2026-27.md`) y [fantasybot](https://github.com/jonortega20/fantasybot).

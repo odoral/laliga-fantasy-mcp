@@ -1,4 +1,5 @@
 import { errorMessage, getBearer } from "./auth.js";
+import { loggedFetch } from "./debug-log.js";
 import {
   API_BASE,
   COMPETITION_ID,
@@ -87,7 +88,7 @@ export class FantasyClient {
 
     let response: Response;
     try {
-      response = await fetch(buildUrl(path, query), {
+      response = await loggedFetch(buildUrl(path, query), {
         method,
         headers,
         body: body === undefined ? undefined : JSON.stringify(body),
@@ -104,7 +105,7 @@ export class FantasyClient {
     if (response.status === 429) {
       await delay(retryAfterMs(response));
       try {
-        response = await fetch(buildUrl(path, query), {
+        response = await loggedFetch(buildUrl(path, query), {
           method,
           headers,
           body: body === undefined ? undefined : JSON.stringify(body),

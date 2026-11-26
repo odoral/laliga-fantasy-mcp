@@ -8,6 +8,7 @@ import {
   writeFile,
 } from "node:fs/promises";
 import path from "node:path";
+import { loggedFetch } from "./debug-log.js";
 import {
   AUTHORIZE_ENDPOINT,
   CLIENT_ID,
@@ -88,7 +89,7 @@ function assertReadableToken(token: string | undefined): string {
 async function postToken(params: Record<string, string>): Promise<Tokens> {
   let response: Response;
   try {
-    response = await fetch(
+    response = await loggedFetch(
       `${TOKEN_ENDPOINT}?p=${encodeURIComponent(SIGNIN_POLICY)}`,
       {
         method: "POST",

@@ -29,10 +29,9 @@ export const CLIENT_ID = "af88bcff-1157-40a0-b579-030728aacf0b";
 export const REDIRECT_URI = "authredirect://com.lfp.laligafantasy";
 export const SCOPE = "openid offline_access";
 
-/** Resuelve la ruta de tokens, expandiendo $HOME, ${HOME} o ~. */
-function resolveTokenPath(value: string | undefined): string {
-  const raw =
-    value ?? path.join(os.homedir(), ".laliga-fantasy-mcp", "tokens.json");
+/** Resuelve una ruta, expandiendo $HOME, ${HOME} o ~. */
+function resolveHomePath(value: string | undefined, fallback: string): string {
+  const raw = value ?? fallback;
   const match = raw.match(/^(\$\{HOME\}|\$HOME|~)(?:[/\\](.*))?$/);
   if (match) {
     const home = process.env.HOME || os.homedir();
@@ -42,7 +41,17 @@ function resolveTokenPath(value: string | undefined): string {
   return path.resolve(raw);
 }
 
-export const TOKEN_PATH = resolveTokenPath(process.env.FANTASY_TOKENS_PATH);
+export const TOKEN_PATH = resolveHomePath(
+  process.env.FANTASY_TOKENS_PATH,
+  path.join(os.homedir(), ".laliga-fantasy-mcp", "tokens.json"),
+);
+
+/** El log de depuración se escribe solo cuando se activa explícitamente. */
+export const DEBUG_ENABLED = process.env.DEBUG_ENABLED === "true";
+export const DEBUG_LOG_PATH = resolveHomePath(
+  process.env.DEBUG_LOG_PATH || undefined,
+  path.join(path.dirname(TOKEN_PATH), "api.log"),
+);
 export const PENDING_LOGIN_PATH = path.join(
   path.dirname(TOKEN_PATH),
   ".pkce.json",
