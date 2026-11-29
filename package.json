@@ -7,7 +7,7 @@
   "author": "Oscar Doral",
   "repository": {
     "type": "git",
-    "url": "git+ssh://git@gitea.nas.home.arpa:222/odoral/fantasy-mcp.git"
+    "url": "git+ssh://git@gitea.nas.droidandroid.pw:222/odoral/fantasy-mcp.git"
   },
   "keywords": [
     "mcp",
