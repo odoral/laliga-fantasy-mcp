@@ -3,12 +3,12 @@
   "name": "io.github.odoral/laliga-fantasy-mcp",
   "title": "LALIGA Fantasy MCP",
   "description": "Servidor MCP (stdio) para consultar y operar una liga de LALIGA Fantasy",
-  "version": "0.1.1",
+  "version": "0.1.7",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "laliga-fantasy-mcp",
-      "version": "0.1.1",
+      "version": "0.1.7",
       "transport": {
         "type": "stdio"
       },
