@@ -50,6 +50,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+        with:
+          # Necesario para calcular el changelog desde el tag anterior.
+          fetch-depth: 0
 
       - name: Set up Node.js
         uses: actions/setup-node@v5
@@ -163,3 +166,42 @@ jobs:
 
       - name: Publicar en el registro de MCP
         run: ./mcp-publisher publish
+
+      - name: Crear release en GitHub con el changelog
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF#refs/tags/}"
+          # Ultimo tag de version anterior al actual (orden semver).
+          PREV_TAG=$(git tag --list 'v*' --sort=v:refname \
+            | awk -v cur="$TAG" '$0 == cur { found = 1; exit } { prev = $0 } END { if (found) print prev }')
+          if [[ -n "$PREV_TAG" ]]; then
+            echo "Tag previo: $PREV_TAG"
+            RANGE="${PREV_TAG}..${GITHUB_SHA}"
+            HEADER="Cambios desde \`${PREV_TAG}\`"
+            COMPARE="**Comparar cambios completos:** https://github.com/${GITHUB_REPOSITORY}/compare/${PREV_TAG}...${TAG}"
+          else
+            echo "No hay un tag previo; se usa el historial completo."
+            RANGE="${GITHUB_SHA}"
+            HEADER="Primera release"
+            COMPARE=""
+          fi
+          CHANGES=$(git log --no-merges --pretty=format:'- %s (%h)' "$RANGE")
+          if [[ -z "$CHANGES" ]]; then
+            CHANGES="- Sin cambios de código."
+          fi
+          NOTES=$(printf '%s\n\n%s\n' "$HEADER" "$CHANGES")
+          if [[ -n "$COMPARE" ]]; then
+            NOTES=$(printf '%s\n\n%s\n' "$NOTES" "$COMPARE")
+          fi
+          PRERELEASE=()
+          if [[ "$TAG" == *-* ]]; then
+            PRERELEASE=(--prerelease)
+          fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "La release $TAG ya existe; se actualizan las notas."
+            gh release edit "$TAG" --title "$TAG" --notes "$NOTES" "${PRERELEASE[@]}"
+          else
+            gh release create "$TAG" --verify-tag --title "$TAG" --notes "$NOTES" "${PRERELEASE[@]}"
+          fi
