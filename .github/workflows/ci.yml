@@ -27,5 +27,8 @@ jobs:
       - name: Test (compila y ejecuta tests)
         run: npm test
 
+      - name: Cobertura de tests
+        run: npm run test:coverage
+
       - name: Verificar tarball
         run: npm pack --dry-run
