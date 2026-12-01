@@ -3,8 +3,8 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
+import { Client } from "@modelcontextprotocol/client";
 
 const serverPath = fileURLToPath(new URL("../dist/index.js", import.meta.url));
 
@@ -49,13 +49,19 @@ async function startRoutingUpstream(
   };
 }
 
-async function connectServer(env: Record<string, string>) {
+async function connectServer(
+  env: Record<string, string>,
+  versionNegotiation?: { mode: "auto" | { pin: string } },
+) {
   const transport = new StdioClientTransport({
     command: process.execPath,
     args: [serverPath],
     env: { ...process.env, FANTASY_ENABLE_WRITES: "false", ...env },
   });
-  const mcpClient = new Client({ name: "test", version: "1.0.0" }, { capabilities: {} });
+  const mcpClient = new Client(
+    { name: "test", version: "1.0.0" },
+    { capabilities: {}, ...(versionNegotiation ? { versionNegotiation } : {}) },
+  );
   await mcpClient.connect(transport);
   return mcpClient;
 }
@@ -85,6 +91,30 @@ test("el servidor habla MCP por stdio y expone las herramientas de lectura", asy
     });
     assert.deepEqual(JSON.parse((week.content[0] as { text: string }).text), { week: 12 });
     assert.equal(upstream.requests[0], "GET /api/v1/competition/1/week/current?x-lang=es");
+  } finally {
+    await mcpClient.close();
+    await upstream.close();
+  }
+});
+
+test("el servidor negocia el protocolo 2026-07-28 por stdio", async () => {
+  const upstream = await startFakeUpstream({ week: 12 });
+  const mcpClient = await connectServer(
+    {
+      FANTASY_API_BASE: upstream.baseUrl,
+      FANTASY_ACCESS_TOKEN: makeJwt(Math.floor(Date.now() / 1000) + 3600),
+    },
+    { mode: { pin: "2026-07-28" } },
+  );
+
+  try {
+    assert.equal(mcpClient.getProtocolEra(), "modern");
+
+    const { tools } = await mcpClient.listTools();
+    assert.ok(tools.some((tool) => tool.name === "fantasy_current_week"));
+
+    const week = await mcpClient.callTool({ name: "fantasy_current_week", arguments: {} });
+    assert.deepEqual(JSON.parse((week.content[0] as { text: string }).text), { week: 12 });
   } finally {
     await mcpClient.close();
     await upstream.close();
