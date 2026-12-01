@@ -1,5 +1,4 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { CallToolResult, ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
+import type { McpServer, CallToolResult, ToolAnnotations } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import {
   completeLogin,
@@ -169,9 +168,9 @@ export function registerTools(server: McpServer): void {
     "fantasy_login_complete",
     {
       description: "Canjear el código de redirección del login por tokens de sesión.",
-      inputSchema: {
+      inputSchema: z.object({
         redirectUrlOrCode: z.string().describe("URL authredirect://... o código suelto"),
-      },
+      }),
       annotations: LOCAL_ONLY,
     },
     async ({ redirectUrlOrCode }) =>
@@ -219,7 +218,7 @@ export function registerTools(server: McpServer): void {
     "fantasy_league_teams",
     {
       description: "Equipos (mánagers) que participan en una liga fantasy.",
-      inputSchema: { leagueId: id },
+      inputSchema: z.object({ leagueId: id }),
       annotations: READ_ONLY,
     },
     ({ leagueId }) => handle(() => client.leagueTeams(leagueId)),
@@ -230,7 +229,7 @@ export function registerTools(server: McpServer): void {
     {
       description:
         "Clasificación de la liga. Sin week devuelve la general; con week, la de esa jornada.",
-      inputSchema: { leagueId: id, week: week.optional() },
+      inputSchema: z.object({ leagueId: id, week: week.optional() }),
       annotations: READ_ONLY,
     },
     ({ leagueId, week: weekNumber }) => handle(() => client.standing(leagueId, weekNumber)),
@@ -240,7 +239,7 @@ export function registerTools(server: McpServer): void {
     "fantasy_league_activity",
     {
       description: "Actividad reciente de la liga (página empezando en 0).",
-      inputSchema: { leagueId: id, page: z.coerce.number().int().min(0).default(0) },
+      inputSchema: z.object({ leagueId: id, page: z.coerce.number().int().min(0).default(0) }),
       annotations: READ_ONLY,
     },
     ({ leagueId, page }) => handle(() => client.activity(leagueId, page)),
@@ -250,7 +249,7 @@ export function registerTools(server: McpServer): void {
     "fantasy_team",
     {
       description: "Plantilla de un equipo fantasy de una liga (incluye cláusulas y valor).",
-      inputSchema: { leagueId: id, teamId: id },
+      inputSchema: z.object({ leagueId: id, teamId: id }),
       annotations: READ_ONLY,
     },
     ({ leagueId, teamId }) => handle(() => client.team(leagueId, teamId)),
@@ -260,7 +259,7 @@ export function registerTools(server: McpServer): void {
     "fantasy_team_money",
     {
       description: "Presupuesto, saldo y dinero disponible de un equipo.",
-      inputSchema: { teamId: id },
+      inputSchema: z.object({ teamId: id }),
       annotations: READ_ONLY,
     },
     ({ teamId }) => handle(() => client.teamMoney(teamId)),
@@ -270,7 +269,7 @@ export function registerTools(server: McpServer): void {
     "fantasy_lineup",
     {
       description: "Alineación actual de un equipo o la de una jornada concreta.",
-      inputSchema: { teamId: id, week: week.optional() },
+      inputSchema: z.object({ teamId: id, week: week.optional() }),
       annotations: READ_ONLY,
     },
     ({ teamId, week: weekNumber }) => handle(() => client.lineup(teamId, weekNumber)),
@@ -280,7 +279,7 @@ export function registerTools(server: McpServer): void {
     "fantasy_market",
     {
       description: "Mercado de fichajes de la liga (jugadores en venta, pujas y ofertas).",
-      inputSchema: { leagueId: id },
+      inputSchema: z.object({ leagueId: id }),
       annotations: READ_ONLY,
     },
     ({ leagueId }) => handle(() => client.market(leagueId)),
@@ -290,7 +289,7 @@ export function registerTools(server: McpServer): void {
     "fantasy_market_history",
     {
       description: "Historial de operaciones de mercado de la liga.",
-      inputSchema: { leagueId: id },
+      inputSchema: z.object({ leagueId: id }),
       annotations: READ_ONLY,
     },
     ({ leagueId }) => handle(() => client.marketHistory(leagueId)),
@@ -300,7 +299,7 @@ export function registerTools(server: McpServer): void {
     "fantasy_player_offers",
     {
       description: "Ofertas recibidas por una ficha de la plantilla (playerTeamId).",
-      inputSchema: { leagueId: id, playerTeamId: id },
+      inputSchema: z.object({ leagueId: id, playerTeamId: id }),
       annotations: READ_ONLY,
     },
     ({ leagueId, playerTeamId }) => handle(() => client.playerOffer(leagueId, playerTeamId)),
@@ -320,7 +319,7 @@ export function registerTools(server: McpServer): void {
     "fantasy_player_market_value",
     {
       description: "Historial oficial del valor de mercado de un jugador. Lectura pública.",
-      inputSchema: { playerId: id },
+      inputSchema: z.object({ playerId: id }),
       annotations: READ_ONLY,
     },
     ({ playerId }) => handle(() => client.playerMarketValue(playerId)),
@@ -330,7 +329,7 @@ export function registerTools(server: McpServer): void {
     "fantasy_player_in_league",
     {
       description: "Ficha y puntuación de un jugador en una liga concreta.",
-      inputSchema: { playerId: id, leagueId: id },
+      inputSchema: z.object({ playerId: id, leagueId: id }),
       annotations: READ_ONLY,
     },
     ({ playerId, leagueId }) => handle(() => client.playerInLeague(playerId, leagueId)),
@@ -349,7 +348,7 @@ export function registerTools(server: McpServer): void {
     "fantasy_calendar",
     {
       description: "Calendario y resultados de una jornada. Lectura pública.",
-      inputSchema: { week },
+      inputSchema: z.object({ week }),
       annotations: READ_ONLY,
     },
     ({ week: weekNumber }) => handle(() => client.calendar(weekNumber)),
@@ -359,7 +358,7 @@ export function registerTools(server: McpServer): void {
     "fantasy_week_stats",
     {
       description: "Estadísticas de los jugadores en una jornada. Lectura pública; puede devolver 404 antes de que empiece la jornada.",
-      inputSchema: { week },
+      inputSchema: z.object({ week }),
       annotations: READ_ONLY,
     },
     ({ week: weekNumber }) => handle(() => client.weekStats(weekNumber)),
@@ -369,7 +368,7 @@ export function registerTools(server: McpServer): void {
     "fantasy_shield_status",
     {
       description: "Comprobar si una ficha propia está blindada frente a cláusula.",
-      inputSchema: { leagueId: id, playerTeamId: id },
+      inputSchema: z.object({ leagueId: id, playerTeamId: id }),
       annotations: READ_ONLY,
     },
     ({ leagueId, playerTeamId }) => handle(() => client.shieldStatus(leagueId, playerTeamId)),
@@ -382,12 +381,12 @@ export function registerTools(server: McpServer): void {
       {
         description:
           "Poner en venta una ficha propia. playerTeamId es el id de la ficha en tu plantilla (lo devuelve fantasy_team), no el id del jugador maestro. salePrice debe ser al menos el valor de mercado del jugador.",
-        inputSchema: {
+        inputSchema: z.object({
           leagueId: id,
           playerTeamId: id.describe("ID de la ficha en tu plantilla (playerTeamId)"),
           salePrice: z.coerce.number().int().positive(),
           confirm,
-        },
+        }),
         annotations: WRITE,
       },
       ({ leagueId, playerTeamId, salePrice, confirm: phrase }) =>
@@ -403,11 +402,11 @@ export function registerTools(server: McpServer): void {
       {
         description:
           "Retirar del mercado una ficha propia que tengas en venta. marketId es el id de la entrada devuelta por fantasy_market (discr=marketPlayerTeam).",
-        inputSchema: {
+        inputSchema: z.object({
           leagueId: id,
           marketId: id.describe("ID de la entrada de mercado (marketId)"),
           confirm,
-        },
+        }),
         annotations: WRITE,
       },
       ({ leagueId, marketId, confirm: phrase }) =>
@@ -421,7 +420,7 @@ export function registerTools(server: McpServer): void {
       "fantasy_pay_buyout_clause",
       {
         description: "Pagar la cláusula de rescisión de un jugador de otro equipo. Operación irreversible.",
-        inputSchema: { leagueId: id, playerId: id, amount: z.coerce.number().int().positive(), confirm },
+        inputSchema: z.object({ leagueId: id, playerId: id, amount: z.coerce.number().int().positive(), confirm }),
         annotations: WRITE,
       },
       ({ leagueId, playerId, amount, confirm: phrase }) =>
@@ -435,7 +434,7 @@ export function registerTools(server: McpServer): void {
       "fantasy_increase_buyout_clause",
       {
         description: "Subir la cláusula de rescisión de una ficha propia.",
-        inputSchema: { leagueId: id, playerId: id, amount: z.coerce.number().int().positive(), confirm },
+        inputSchema: z.object({ leagueId: id, playerId: id, amount: z.coerce.number().int().positive(), confirm }),
         annotations: WRITE,
       },
       ({ leagueId, playerId, amount, confirm: phrase }) =>
@@ -449,13 +448,13 @@ export function registerTools(server: McpServer): void {
       "fantasy_accept_offer",
       {
         description: "Aceptar una oferta de mercado. El importe debe coincidir con el visible.",
-        inputSchema: {
+        inputSchema: z.object({
           leagueId: id,
           marketId: id,
           offerId: id,
           money: z.coerce.number().int().positive(),
           confirm,
-        },
+        }),
         annotations: WRITE,
       },
       ({ leagueId, marketId, offerId, money, confirm: phrase }) =>
@@ -469,7 +468,7 @@ export function registerTools(server: McpServer): void {
       "fantasy_reject_offer",
       {
         description: "Rechazar una oferta de mercado.",
-        inputSchema: { leagueId: id, marketId: id, offerId: id, confirm },
+        inputSchema: z.object({ leagueId: id, marketId: id, offerId: id, confirm }),
         annotations: WRITE,
       },
       ({ leagueId, marketId, offerId, confirm: phrase }) =>
@@ -484,12 +483,12 @@ export function registerTools(server: McpServer): void {
       {
         description:
           "Pujar por un jugador del mercado (libre o en venta por otro mánager). marketId es el id de la entrada devuelta por fantasy_market. El importe debe ser al menos max(salePrice, marketValue).",
-        inputSchema: {
+        inputSchema: z.object({
           leagueId: id,
           marketId: id.describe("ID de la entrada de mercado (marketId)"),
           money: z.coerce.number().int().positive(),
           confirm,
-        },
+        }),
         annotations: WRITE,
       },
       ({ leagueId, marketId, money, confirm: phrase }) =>
@@ -505,13 +504,13 @@ export function registerTools(server: McpServer): void {
       {
         description:
           "Modificar el importe de una puja propia pendiente. bidId es el id devuelto en el campo bid de fantasy_market. El importe debe ser al menos max(salePrice, marketValue) de la entrada.",
-        inputSchema: {
+        inputSchema: z.object({
           leagueId: id,
           marketId: id,
           bidId: id.describe("ID de tu puja pendiente (bid.id)"),
           money: z.coerce.number().int().positive(),
           confirm,
-        },
+        }),
         annotations: WRITE,
       },
       ({ leagueId, marketId, bidId, money, confirm: phrase }) =>
@@ -527,11 +526,11 @@ export function registerTools(server: McpServer): void {
       {
         description:
           "Reemplazar la alineación de un equipo. AVANZADO: debes pasar el payload exacto que espera la API (11 jugadores y formación válida).",
-        inputSchema: {
+        inputSchema: z.object({
           teamId: id,
           lineup: z.record(z.string(), z.unknown()).describe("Payload crudo de la alineación"),
           confirm,
-        },
+        }),
         annotations: WRITE,
       },
       ({ teamId, lineup, confirm: phrase }) =>

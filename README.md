@@ -161,7 +161,7 @@ mcp-publisher publish
 
 ## Detalles técnicos
 
-- SDK oficial `@modelcontextprotocol/sdk` (transporte `StdioServerTransport`), validación con Zod.
+- SDK oficial `@modelcontextprotocol/server` v2 (transporte `StdioServerTransport`), validación con Zod. `@modelcontextprotocol/client` v2 se usa solo en tests.
 - Cliente HTTP con timeouts, `x-lang=es`, reintento ante `429` y refresh del bearer en `401` para lecturas. Las mutaciones no se reintentan para evitar duplicarlas.
 - Las rutas se construyen internamente y los IDs se validan como numéricos antes de interpolarlos; el cliente no acepta rutas arbitrarias del modelo.
 - Los errores de la API se devuelven al modelo como `isError: true` con el mensaje (sin tokens).
