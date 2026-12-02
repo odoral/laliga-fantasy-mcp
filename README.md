@@ -140,7 +140,7 @@ git tag v1.2.3
 git push --tags
 ```
 
-El workflow `publish.yml` toma la versión del tag (`v1.2.3` → `1.2.3`) y actualiza `package.json`, `package-lock.json` y `server.json` antes de publicar, así que no hace falta editar esos archivos a mano. Para publicar en local, `npm publish` sigue ejecutando `prepublishOnly` y `prepare`.
+El workflow `publish.yml` toma la versión del tag (`v1.2.3` → `1.2.3`) y actualiza `package.json`, `package-lock.json` y `server.json` antes de publicar, así que no hace falta editar esos archivos a mano. Al terminar, crea una release de GitHub para el tag con el changelog de los commits desde el tag de versión anterior. Para publicar en local, `npm publish` sigue ejecutando `prepublishOnly` y `prepare`.
 
 El tarball contiene solo `dist/`, `README.md`, `LICENSE` y `package.json` (`npm pack --dry-run` para verificarlo).
 
@@ -157,7 +157,7 @@ mcp-publisher publish
 ### CI
 
 - `.github/workflows/ci.yml`: `npm ci`, tests y verificación del tarball en cada push/PR.
-- `.github/workflows/publish.yml`: al pushear un tag `v*`, toma la versión del tag y la aplica a `package.json`, `package-lock.json` y `server.json`, publica en npm y en el registro de MCP. Requiere los secretos `NPM_TOKEN` y `MCP_GITHUB_TOKEN` (PAT de GitHub con `read:org`); la autenticación OIDC de GitHub Actions no está disponible en Gitea Actions.
+- `.github/workflows/publish.yml`: al pushear un tag `v*`, toma la versión del tag y la aplica a `package.json`, `package-lock.json` y `server.json`, publica en npm y en el registro de MCP, y crea una release de GitHub con el changelog desde el tag anterior. Requiere los secretos `NPM_TOKEN` y `MCP_GITHUB_TOKEN` (PAT de GitHub con `read:org`); la autenticación OIDC de GitHub Actions no está disponible en Gitea Actions.
 
 ## Detalles técnicos
 
