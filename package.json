@@ -47,7 +47,7 @@
     "typescript": "^5.8.3"
   },
   "overrides": {
-    "minimatch": "^11.0.10",
+    "minimatch": "^11.0.31",
     "glob": "^15.0.0"
   }
 }
